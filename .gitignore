@@ -1,4 +1,9 @@
 node_modules/
+ios/.build/
+ios/.swiftpm/
+ios/EyeOfZomm.xcodeproj/
+ios/EyeOfZomm/Generated-Info.plist
+ios/Generated/
 .local/
 .generated/
 dist/

@@ -10,6 +10,7 @@
   ["tests/item-stat-presentation.mjs"],
   ["tests/app-update-countdown.mjs"],
   ["tests/renderer-drain.mjs"],
+  ["tests/companion-host.mjs"],
   ["tests/app-log.mjs"],
   ["tests/node-gyp-tar.mjs"],
   ["tests/icon-finder-host.mjs"],

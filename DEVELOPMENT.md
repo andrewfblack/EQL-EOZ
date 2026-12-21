@@ -158,6 +158,12 @@ checking only a channel name or a renderer-supplied ID is insufficient. The
 login window, capture source and overlay renderers have different capabilities.
 Preserve their separate preloads and permission/navigation policies.
 
+The optional [iOS companion](ios/README.md) has its own desktop listener and
+exact-main-frame IPC. Do not route companion requests through the renderer's
+HTTP server or reuse overlay payloads. The main process projects the explicit
+session schema in `desktop/companion-host.cjs`; credentials never go to the
+renderer, and stopping sharing closes existing connections.
+
 `desktop/profile-preferences.cjs` serializes updates to six renderer-owned
 settings groups in the profile's `eye-of-zomm-preferences.json`. The main
 renderer waits for that store before initializing its controls, coalesces

@@ -170,3 +170,11 @@ contextBridge.exposeInMainWorld('eyeOfZommOverlays', {
     onAction:callback => subscribe('eye-of-zomm:overlay-command', callback),
     onState:callback => subscribe('eye-of-zomm:overlays-state', callback)
 });
+contextBridge.exposeInMainWorld('eyeOfZommCompanion', {
+    status:() => ipcRenderer.invoke('eye-of-zomm:companion', 'status'),
+    start:address => ipcRenderer.invoke('eye-of-zomm:companion', 'start', address),
+    stop:() => ipcRenderer.invoke('eye-of-zomm:companion', 'stop'),
+    rotate:() => ipcRenderer.invoke('eye-of-zomm:companion', 'rotate'),
+    copyKey:() => ipcRenderer.invoke('eye-of-zomm:companion', 'copy-key'),
+    publish:value => ipcRenderer.invoke('eye-of-zomm:companion', 'publish', value)
+});

@@ -20,6 +20,8 @@ const zlib = require('node:zlib');
 const { URL } = require('node:url');
 const { AppUpdater, isReleaseNotesUrl, launchSilentNsisInstaller } = require('./app-updater.cjs');
 const { OverlayHost } = require('./overlay-host.cjs');
+const { CompanionHost, CHANNEL:COMPANION_CHANNEL } = require('./companion-host.cjs');
+const companionHost = new CompanionHost();
 const {FeatureControls,CHANNEL:FEATURE_CHANNEL}=require('./feature-controls.cjs');
 const { safeMapFile } = require('./overlay-map-policy.cjs');
 const {viewerOrigin,viewerHost,allowViewerRequest,viewerHeaders}=require('./viewer-origin-policy.cjs');
@@ -1153,7 +1155,7 @@ function createWindow(config = {}, savedPlacement = {}) {
     const memoryTimer = setInterval(() => recordRendererMemory(mainWindow), 30_000);
     memoryTimer.unref();
     syncMapDiagnostics();
-    const unavailable = () => { sessionNeedsReload = true; overlayHost?.markSessionUnavailable(); };
+    const unavailable = () => { sessionNeedsReload = true; overlayHost?.markSessionUnavailable();companionHost.revokeSnapshot(); };
     mainWindow.webContents.on('render-process-gone', (_event, details) => {
         clearTimeout(rendererStartupTimer);
         appLog.record('renderer.gone',{stage:'renderer',reason:details?.reason,exitCode:details?.exitCode});
@@ -1168,6 +1170,7 @@ function createWindow(config = {}, savedPlacement = {}) {
     windowRef.webContents.on('did-start-navigation', (details, _url, isInPlace, isMainFrame) => {
         if (!(details.isMainFrame??isMainFrame)||(details.isSameDocument??isInPlace))return;
         dismissWindowRecovery();
+        companionHost.revokeSnapshot();
         rendererDrain?.reset();discoveryHost?.clear();captureHost?.itemCheck?.cancel();void captureHost?.stop().catch(()=>{});
         appLog.record('window.load',{stage:'renderer'});
         clearTimeout(rendererStartupTimer);
@@ -1320,6 +1323,23 @@ const rendererLogEvents=new Set(['renderer.ready','renderer.error','renderer.rej
     'log.choose-failed','dataset.refresh-failed','map.zone-load-start','map.zone-load-finished','map.viewer-failed',
     'contribution.replay-start','contribution.replay-finished','contribution.replay-failed']);
 const trustedMainSender=event=>Boolean(windowRef&&!windowRef.isDestroyed()&&event.sender===windowRef.webContents&&event.senderFrame===windowRef.webContents.mainFrame&&event.senderFrame?.url===`http://${HOST}:${port}/`);
+ipcMain.handle(COMPANION_CHANNEL, (event, action, value) => {
+    if (!trustedMainSender(event) || quitting) throw new Error('Companion control is unavailable.');
+    switch (action) {
+        case 'status': return companionHost.status();
+        case 'start': return companionHost.start(value);
+        case 'stop': return companionHost.disable();
+        case 'rotate': return companionHost.rotate();
+        case 'copy-key': {
+            const code = companionHost.pairingCode();
+            if (!code) return false;
+            clipboard.writeText(code);
+            return true;
+        }
+        case 'publish': return companionHost.publish(value);
+        default: throw new Error('Unknown Companion Connect request.');
+    }
+});
 ipcMain.handle('eye-of-zomm:preferences', async (event, action, patch) => {
     if (!trustedMainSender(event)) throw Error('Only the main app can access preferences.');
     if (action === 'update') {
@@ -1490,7 +1510,7 @@ app.on('before-quit', event => {
         }
         stopDataPackRefresh();logContextHistory.dispose();automaticLogReader?.dispose();automaticLootSources?.dispose();overlayHost?.dispose();discoveryHost?.dispose();wikiHost?.dispose();iconFinderHost?.dispose();shareHost?.dispose();inventoryFileHost?.dispose();achievementFileHost?.dispose();appUpdater?.shutdown();
         try { server?.close(); } catch {}
-        await Promise.allSettled([profilePreferences?.idle(),windowPlacement?.dispose(),configWriteQueue,overlayHost?.writeQueue,captureHost?.dispose(),wikiHost?.client.persistChain,characterRepository?.close(),characterStorage?.close(),observationHost?.close()]);
+        await Promise.allSettled([companionHost.disable(),profilePreferences?.idle(),windowPlacement?.dispose(),configWriteQueue,overlayHost?.writeQueue,captureHost?.dispose(),wikiHost?.client.persistChain,characterRepository?.close(),characterStorage?.close(),observationHost?.close()]);
         rendererDrain?.dispose();electron.session.defaultSession.flushStorageData();quitReady=true;app.quit();
     })().finally(()=>{quitFlush=null;});
 });

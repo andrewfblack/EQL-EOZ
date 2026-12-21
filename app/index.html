@@ -350,6 +350,20 @@
                                 <button id="automatic-log" class="text-button">Use newest log</button>
                             </div>
                         </article>
+                        <article class="panel" id="companion-settings" hidden>
+                            <h2>Companion Connect</h2>
+                            <p class="settings-helper">Share your current zone, last /loc and session totals with the iPhone or iPad app. Starts off each time you open Eye of Zomm.</p>
+                            <p class="settings-helper">Use the same private Wi-Fi or wired network. Select the PC's adapter, start sharing, then paste the pairing code into the companion. Do not forward this port.</p>
+                            <label for="companion-adapter">Network adapter</label>
+                            <select id="companion-adapter"></select>
+                            <p id="companion-status" role="status">Off</p>
+                            <div class="settings-actions">
+                                <button id="companion-toggle" class="primary-button" type="button">Start sharing</button>
+                                <button id="companion-copy" class="secondary-button" type="button" hidden>Copy pairing code</button>
+                                <button id="companion-rotate" class="text-button" type="button" hidden>Replace code</button>
+                                <button id="companion-refresh" class="text-button" type="button">Refresh adapters</button>
+                            </div>
+                        </article>
                         <article class="panel" id="profile-settings">
                             <h2>Profile fallback</h2>
                             <p class="settings-helper">Use these when level or classes have not been read from your log.</p>

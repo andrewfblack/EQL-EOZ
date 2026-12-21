@@ -15,6 +15,11 @@ reminders, and build a Character sheet to share on EQLWiki.
 [Report an issue](https://github.com/Maergoth/EQL-EOZ/issues) ·
 [Changelog](CHANGELOG.md) · [Developer guide](DEVELOPMENT.md)
 
+The experimental [iPhone and iPad app](ios/README.md) browses the EQLWiki
+catalog offline, summarizes logs chosen in Files, and shows live location and
+session totals over your private network without exposing the desktop app's
+game files or control APIs.
+
 Eye of Zomm uses its installed wiki dataset to spot possible discoveries as you
 play. In **Contribute**, select **Local observation · Check live wiki** to check
 whether the current article still needs your observation. If the wiki is busy,
