@@ -4,82 +4,122 @@ import SwiftUI
 @main
 struct EyeOfZommApp: App {
     var body: some Scene {
-        WindowGroup { CompanionView().tint(.teal) }
+        WindowGroup { WorkspaceView().tint(.teal) }
     }
 }
 
-struct CompanionView: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.horizontalSizeClass) private var width
-    @State private var pairing: Pairing?
-    @State private var snapshot: CompanionSnapshot?
-    @State private var notice: String?
+private struct WorkspaceView: View {
+    enum Pane: String, CaseIterable {
+        case explore = "Explore", logs = "Logs", live = "Live"
+        var icon: String {
+            switch self {
+            case .explore: "books.vertical"
+            case .logs: "doc.text"
+            case .live: "desktopcomputer"
+            }
+        }
+    }
 
-    private var activePairing: Pairing? { scenePhase == .active ? pairing : nil }
+    @Environment(\.horizontalSizeClass) private var width
+    @State private var selection: Pane? = .explore
+    @State private var catalog: Catalog?
+    @State private var importedLog = ImportedLog()
+    @State private var connection = ConnectionState()
 
     var body: some View {
-        Group {
-            if width == .regular {
-                NavigationSplitView {
-                    List { connection }
-                        .navigationTitle("Eye of Zomm")
-                } detail: {
-                    List { dashboard }
-                        .navigationTitle("Live session")
+        if width == .regular {
+            NavigationSplitView {
+                List(Pane.allCases, id: \.self, selection: $selection) { pane in
+                    NavigationLink(value: pane) { Label(pane.rawValue, systemImage: pane.icon) }
                 }
-                .navigationSplitViewStyle(.balanced)
-            } else {
-                NavigationStack {
-                    List {
-                        connection
-                        dashboard
-                    }
-                    .navigationTitle("Eye of Zomm")
+                .navigationTitle("Eye of Zomm")
+            } detail: {
+                page(selection ?? .explore).id(selection)
+            }
+        } else {
+            TabView(selection: $selection) {
+                ForEach(Pane.allCases, id: \.self) { pane in
+                    page(pane)
+                        .tabItem { Label(pane.rawValue, systemImage: pane.icon) }
+                        .tag(Optional(pane))
                 }
             }
         }
+    }
+
+    private func page(_ pane: Pane) -> some View {
+        NavigationStack {
+            switch pane {
+            case .explore: CatalogView(catalog: $catalog)
+            case .logs: LogView(model: importedLog)
+            case .live: CompanionView(state: connection)
+            }
+        }
+    }
+}
+
+@MainActor @Observable
+private final class ConnectionState {
+    var pairing: Pairing?
+    var snapshot: CompanionSnapshot?
+    var notice: String?
+}
+
+private struct CompanionView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    let state: ConnectionState
+
+    private var activePairing: Pairing? { scenePhase == .active ? state.pairing : nil }
+
+    var body: some View {
+        List {
+            connection
+            dashboard
+        }
+        .navigationTitle("Live session")
         .task(id: activePairing) {
             guard let selected = activePairing else { return }
             await CompanionClient(pairing: selected).poll { result in
                 guard activePairing == selected, !Task.isCancelled else { return }
                 switch result {
                 case .success(let value):
-                    snapshot = value
-                    notice = nil
+                    state.snapshot = value
+                    state.notice = nil
                 case .failure(let error):
-                    snapshot = nil
-                    notice = error is CompanionClient.Failure ? error.localizedDescription :
+                    state.snapshot = nil
+                    state.notice = error is CompanionClient.Failure ? error.localizedDescription :
                         "Could not reach or verify the desktop. Check Wi-Fi, Local Network permission, and the pairing code."
                 }
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { snapshot = nil }
+            if phase != .active { state.snapshot = nil }
         }
+        .onDisappear { state.snapshot = nil }
     }
 
     private var connection: some View {
         Section {
-            if let pairing {
+            if let pairing = state.pairing {
                 LabeledContent("Desktop", value: pairing.host)
                 Button("Disconnect", role: .destructive) {
-                    self.pairing = nil
-                    snapshot = nil
-                    notice = nil
+                    state.pairing = nil
+                    state.snapshot = nil
+                    state.notice = nil
                 }
             } else {
                 PasteButton(payloadType: String.self) { codes in
                     guard let code = codes.first, let paired = Pairing(code) else {
-                        notice = "That isn't an Eye of Zomm pairing code. Copy a new code from the desktop."
+                        state.notice = "That isn't an Eye of Zomm pairing code. Copy a new code from the desktop."
                         return
                     }
-                    notice = nil
-                    snapshot = nil
-                    pairing = paired
+                    state.notice = nil
+                    state.snapshot = nil
+                    state.pairing = paired
                 }
                 .accessibilityLabel("Paste pairing code")
             }
-            if let notice { Text(notice).foregroundStyle(.secondary) }
+            if let notice = state.notice { Text(notice).foregroundStyle(.secondary) }
         } header: {
             Text("Companion Connect")
         } footer: {
@@ -88,7 +128,7 @@ struct CompanionView: View {
     }
 
     @ViewBuilder private var dashboard: some View {
-        if let snapshot, snapshot.following {
+        if let snapshot = state.snapshot, snapshot.following {
             Section("Location") {
                 LabeledContent("Zone", value: snapshot.zone ?? "Not recorded")
                 if let loc = snapshot.location {
@@ -105,9 +145,9 @@ struct CompanionView: View {
             }
         } else {
             Section("Live session") {
-                if let snapshot, !snapshot.following {
+                if let snapshot = state.snapshot, !snapshot.following {
                     Label("Desktop is waiting for a log", systemImage: "doc.text.magnifyingglass")
-                } else if pairing != nil && notice == nil {
+                } else if state.pairing != nil && state.notice == nil {
                     ProgressView("Connecting to desktop…")
                 } else {
                     Label("No live session", systemImage: "desktopcomputer")

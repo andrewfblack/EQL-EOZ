@@ -1,22 +1,25 @@
 name: iOS companion
 
 on:
-  push:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
   pull_request:
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml', 'app/data/eye-of-zomm-pack.sample.json']
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: brew install xcodegen
+      - run: node ios/prepare-catalog.mjs --sample
       - working-directory: ios
-        run: swift test
+        run: EOZ_TEST_CATALOG="$PWD/Generated/catalog.json" swift test
       - working-directory: ios
         run: xcodegen generate
       - working-directory: ios

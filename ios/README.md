@@ -1,9 +1,16 @@
 # Eye of Zomm for iPhone and iPad
 
-The SwiftUI companion shows the desktop session's zone, latest logged `/loc`,
-damage dealt, personal kills and loot total. This first version doesn't port
-maps, catalog browsing, log import, overlays or wiki contributions. It only
-reads a small snapshot of the session the desktop already follows.
+Eye of Zomm uses native SwiftUI tabs on iPhone and a sidebar on iPad.
+
+| Workspace | What it does |
+| --- | --- |
+| **Explore** | Search the bundled EQLWiki snapshot by zone name or alias, NPC name or zone, and item name, slot or era. Inspect NPC levels and loot, item base stats and sources. Wiki-listed loot and player reports stay separate; report counts are not drop chances. |
+| **Logs** | Import an EverQuest text log up to 25 MiB from Files. See last zone and `/loc`, supported personal combat totals, top damage targets and the latest 200 recognized loot entries. The summary stays in memory. This is a subset of the desktop parser, not encounter analysis or a live log tail. |
+| **Live** | Pair with Eye of Zomm on your LAN to see the current zone, latest logged `/loc`, damage dealt, personal kills and loot total. |
+
+Maps, overlays and wiki contributions are not yet implemented on iOS. Explore
+and Logs work without a desktop connection or internet; opening a wiki link
+is separate and requires internet access.
 
 ## Connect on your local network
 
@@ -15,7 +22,7 @@ reads a small snapshot of the session the desktop already follows.
    Don't forward the port through your router.
 3. Select **Copy pairing code**. Transfer it privately to the mobile device;
    the code grants access to anyone who already has network reach to the PC.
-   In the SwiftUI app, tap **Paste pairing code** and allow local-network access.
+   In the SwiftUI app, open **Live**, tap **Paste pairing code**, and allow local-network access.
 4. Keep Eye of Zomm running on the PC. The companion reads snapshots while in
    the foreground only. You can select **Stop sharing** to close the listener,
    or **Replace code** to revoke all old copies without stopping it. Restarting
@@ -29,21 +36,32 @@ No relay, proxy, internet connection, account or automatic discovery is needed.
 
 ## Build and test
 
-Requires Xcode 16+, XcodeGen, and iOS/iPadOS 17+. From the repository root:
+Requires Node.js 22, Xcode 16+, XcodeGen, and iOS/iPadOS 17+. From the repository root:
 
 ```sh
+node ios/prepare-catalog.mjs
 cd ios
-swift test
+EOZ_TEST_CATALOG="$PWD/Generated/catalog.json" swift test
 xcodegen generate
 open EyeOfZomm.xcodeproj
 ```
 
-Choose a development signing team in Xcode to run on a device. CI builds the
-unsigned simulator app. `node --test tests/companion-host.mjs` (repository root,
-after `npm ci`) tests the desktop API on a private interface when one exists.
+The script uses the existing desktop fetcher to download and verify the public
+dataset at build time, then bundles only the mobile fields. Use `--cached` if
+you already have the verified desktop bootstrap or `--sample` for a no-network
+build. The app does not refresh the snapshot at runtime. CI uses the sample
+catalog to build the unsigned simulator app. Choose a development signing team
+in Xcode to run on a device. `node --test tests/companion-host.mjs` (repository
+root, after `npm ci`) tests the desktop API on a private interface when one exists.
 
 ### Device acceptance checklist
 
+- Open **Explore** in airplane mode. Search by a zone alias, open an NPC's
+  loot, and follow an item link to its native stats view. Confirm iPad sidebar
+  and iPhone tab navigation both work.
+- Import a synthetic EverQuest log through **Logs**, then try unrelated text
+  and cancel another import. Confirm clearing removes the imported summary
+  and restarting the app does not restore it.
 - On iPhone and iPad, pair on the same LAN, then generate `/who`, `/loc`, combat
   and loot on the desktop. Confirm values match, including Y, X, Z order.
 - Switch logs, disable Combat/Drops, and clear the desktop session. Confirm the

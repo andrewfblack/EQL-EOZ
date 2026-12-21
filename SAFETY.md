@@ -44,6 +44,10 @@ character names, logs or file paths. Sharing is off at startup and can be
 stopped or revoked from the desktop. The mobile app stores neither credentials
 nor session snapshots on disk and only connects while active.
 
+The iOS Files importer reads one explicitly selected text log and releases the
+file after parsing. Its bounded summary stays in memory. Neither the log nor
+its results are sent to the desktop or wiki.
+
 The native Map's archive bridge admits client maps, supported archives and only
 the root text sidecars required by the decoder (`mp3index.txt`, `*_assets.txt`).
 It excludes arbitrary root text, logs, settings and mutation endpoints. An
