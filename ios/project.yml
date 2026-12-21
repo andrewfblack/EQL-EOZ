@@ -1,0 +1,38 @@
+name: EyeOfZomm
+options:
+  deploymentTarget:
+    iOS: '17.0'
+packages:
+  EyeOfZommCore:
+    path: .
+targets:
+  EyeOfZomm:
+    type: application
+    platform: iOS
+    sources:
+      - path: EyeOfZomm
+        excludes: [Generated-Info.plist]
+    dependencies:
+      - package: EyeOfZommCore
+        product: EOZCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.eqlwiki.eyeofzomm.ios
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SWIFT_VERSION: '5.0'
+        MARKETING_VERSION: '0.1.0'
+        CURRENT_PROJECT_VERSION: '1'
+    info:
+      path: EyeOfZomm/Generated-Info.plist
+      properties:
+        CFBundleDisplayName: Eye of Zomm
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSLocalNetworkUsageDescription: Connect to Eye of Zomm on your PC to view its live session on this device.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            10.0.0.0/8: {NSExceptionAllowsInsecureHTTPLoads: true}
+            172.16.0.0/12: {NSExceptionAllowsInsecureHTTPLoads: true}
+            192.168.0.0/16: {NSExceptionAllowsInsecureHTTPLoads: true}

@@ -36,6 +36,14 @@ EQLWiki - Eye of Zomm is intentionally designed around a narrow, auditable bound
 
 The desktop service binds only to `127.0.0.1`. Renderer polling therefore stays on the user's own PC.
 
+**Companion Connect** is a separate, opt-in listener for a manually selected
+private IPv4 interface. It accepts only same-subnet TLS peers with an in-memory
+pairing key and serves a read-only snapshot: zone, last logged coordinates and
+session totals. It does not expose the desktop service, game or wiki controls,
+character names, logs or file paths. Sharing is off at startup and can be
+stopped or revoked from the desktop. The mobile app stores neither credentials
+nor session snapshots on disk and only connects while active.
+
 The native Map's archive bridge admits client maps, supported archives and only
 the root text sidecars required by the decoder (`mp3index.txt`, `*_assets.txt`).
 It excludes arbitrary root text, logs, settings and mutation endpoints. An

@@ -40,6 +40,7 @@ import { formatWorldLocationForPlayer, waypointCommandForWorldLocation, wikiLoca
 import { resolveZoneRecord, viewerZoneTarget, loggedZoneName } from './zone-identity.js';
 import { mountAppUpdates } from './app-update-ui.js';
 import { compactParseSnapshot, createOverlaySession } from './overlay-session.js';
+import { bindCompanionSettings } from './companion-settings.js';
 import { mountOverlayController } from './overlay-controller.js';
 import { mountTimerSettings } from './timer-settings.js';
 import { createMapDataLoader } from './map-overlay-data.js';
@@ -106,6 +107,7 @@ let lootByNpcName = new Map();
 let itemByName = new Map();
 let normalizedZoneKeys = new Map();
 let bridgeInfo = null;
+let lastSuccessfulLogPoll = -Infinity;
 let setupDeferred = false;
 let logOffset = 0;
 let partialLine = '';
@@ -657,6 +659,7 @@ function retireViewerLocation() {
 }
 
 function clearSourceLocation() {
+    lastSuccessfulLogPoll = -Infinity;
     crawlMode.reset();
     cancelDiscoveryChecks();
     void discoveryContributionFlow?.cancelWhere(() => true,{close:true});
@@ -745,6 +748,7 @@ async function pollLog() {
             changed = Boolean(incoming);
         }
         logOffset = Number(data.newOffset ?? logOffset);
+        lastSuccessfulLogPoll = performance.now();
         const status=$('#bridge-status'),label=data.logExists?'Live log':'Waiting for log';
         if(status.textContent!==label){
             status.textContent=label;
@@ -2707,6 +2711,13 @@ async function handleMapPrimaryAction() {
 }
 
 function wireUi() {
+    bindCompanionSettings({ api:window.eyeOfZommCompanion, getSession:() => ({
+        following:!sessionDraining && needsLog(features) && bridgeInfo?.logExists === true && performance.now() - lastSuccessfulLogPoll < 10_000,
+        zone:parser.zone, location:parser.location,
+        damage:featureEnabled('combat') ? parser.totalDamage : null,
+        kills:featureEnabled('combat') ? parser.totalOwnKills : null,
+        loot:featureEnabled('drops') ? parser.totalLoot : null
+    }) });
     document.addEventListener('eoz-viewer-failed',event=>{
         if(event.target!==$('#zone-viewer'))return;
         unmountEmbeddedViewer();
